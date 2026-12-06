@@ -1,0 +1,31 @@
+start: statement*
+
+statement: NAME ":" value
+
+?value: DECIMAL                         -> decimal
+      | array
+      | const_expr
+
+array: "(" value ("," value)* ")"
+
+const_expr: "^[" expression "]"
+
+?expression: "+" expression expression       -> add
+           | "-" expression expression       -> subtract
+           | "*" expression expression       -> multiply
+           | "/" expression expression       -> divide
+           | "pow()" expression expression   -> power
+           | "len()" expression              -> length
+           | NAME                            -> reference
+           | INTEGER                         -> integer
+           | DECIMAL                         -> decimal
+           | array
+           | const_expr
+
+NAME: /[A-Z]+/
+DECIMAL: /\d*\.\d+/
+INTEGER: /\d+/
+COMMENT: /\\[^\r\n]*/
+
+%ignore /[ \t\f\r\n]+/
+%ignore COMMENT
