@@ -9,7 +9,11 @@ from .errors import ConfigSyntaxError
 from .nodes import Operation, Reference
 
 GRAMMAR_PATH = Path(__file__).with_name("grammar.lark")
-PARSER = Lark.open(str(GRAMMAR_PATH), parser="lalr", start="start")
+PARSER = Lark.open(
+    str(GRAMMAR_PATH),
+    parser="lalr",
+    start="start",
+)
 
 
 class AstBuilder(Transformer):
@@ -20,7 +24,7 @@ class AstBuilder(Transformer):
         return list(items)
 
     def statement(self, items: list[object]) -> tuple[str, object]:
-        """Build a constant declaration from its name and value."""
+        """Build a constant declaration."""
         return str(items[0]), items[1]
 
     def decimal(self, items: list[object]) -> float:
@@ -28,7 +32,7 @@ class AstBuilder(Transformer):
         return float(items[0])
 
     def integer(self, items: list[object]) -> int:
-        """Convert an integer expression operand to a Python int."""
+        """Convert an integer expression operand to an int."""
         return int(items[0])
 
     def array(self, items: list[object]) -> list[object]:
@@ -36,11 +40,11 @@ class AstBuilder(Transformer):
         return list(items)
 
     def const_expr(self, items: list[object]) -> object:
-        """Return the expression enclosed by the compile-time markers."""
+        """Return the expression inside compile-time markers."""
         return items[0]
 
     def reference(self, items: list[object]) -> Reference:
-        """Build a reference to a constant name."""
+        """Build a reference to a constant."""
         return Reference(str(items[0]))
 
     def _operation(self, name: str, items: list[object]) -> Operation:
@@ -48,19 +52,19 @@ class AstBuilder(Transformer):
         return Operation(name, tuple(items))
 
     def add(self, items: list[object]) -> Operation:
-        """Build a prefix addition node."""
+        """Build an addition node."""
         return self._operation("+", items)
 
     def subtract(self, items: list[object]) -> Operation:
-        """Build a prefix subtraction node."""
+        """Build a subtraction node."""
         return self._operation("-", items)
 
     def multiply(self, items: list[object]) -> Operation:
-        """Build a prefix multiplication node."""
+        """Build a multiplication node."""
         return self._operation("*", items)
 
     def divide(self, items: list[object]) -> Operation:
-        """Build a prefix division node."""
+        """Build a division node."""
         return self._operation("/", items)
 
     def power(self, items: list[object]) -> Operation:
@@ -68,7 +72,7 @@ class AstBuilder(Transformer):
         return self._operation("pow()", items)
 
     def length(self, items: list[object]) -> Operation:
-        """Build an array length function node."""
+        """Build an array length node."""
         return self._operation("len()", items)
 
 
@@ -81,4 +85,5 @@ def parse_source(source: str) -> list[tuple[str, object]]:
         location = f"Строка {error.line}, столбец {error.column}"
         message = f"{location}: синтаксическая ошибка.\n{context}"
         raise ConfigSyntaxError(message) from error
+
     return AstBuilder().transform(tree)

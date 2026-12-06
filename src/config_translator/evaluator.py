@@ -8,6 +8,7 @@ from .nodes import Operation, Reference
 
 BINARY_ARITY = 2
 UNARY_ARITY = 1
+
 BINARY_OPERATORS: dict[str, Callable[[object, object], object]] = {
     "+": operator.add,
     "-": operator.sub,
@@ -18,7 +19,7 @@ BINARY_OPERATORS: dict[str, Callable[[object, object], object]] = {
 
 
 class ConstantResolver:
-    """Resolve declarations, including forward references, and detect cycles."""
+    """Resolve declarations and detect circular references."""
 
     def __init__(self, declarations: dict[str, object]) -> None:
         """Store declarations and initialize resolution state."""
@@ -27,14 +28,11 @@ class ConstantResolver:
         self.active: set[str] = set()
 
     def resolve_all(self) -> dict[str, object]:
-        """Evaluate every declaration and preserve its original order."""
-        return {
-            name: self.resolve(name)
-            for name in self.declarations
-        }
+        """Evaluate declarations and preserve their original order."""
+        return {name: self.resolve(name) for name in self.declarations}
 
     def resolve(self, name: str) -> object:
-        """Resolve one name, reporting unknown names and cyclic references."""
+        """Resolve a name and detect unknown or circular references."""
         if name in self.values:
             return self.values[name]
         if name in self.active:
@@ -64,7 +62,7 @@ class ConstantResolver:
 def translate_statements(
     statements: list[tuple[str, object]],
 ) -> dict[str, object]:
-    """Evaluate declarations and return the resulting configuration mapping."""
+    """Evaluate declarations and return the configuration mapping."""
     declarations: dict[str, object] = {}
     for name, value in statements:
         if name in declarations:
@@ -74,15 +72,17 @@ def translate_statements(
 
 
 def _apply_operation(name: str, arguments: list[object]) -> object:
-    """Validate operands and dispatch a supported operation or function."""
+    """Validate operands and execute a supported operation."""
     if name == "len()":
         _require_arity(name, arguments, UNARY_ARITY)
         if not isinstance(arguments[0], list):
             raise EvaluationError("Функция len() принимает массив.")
         return len(arguments[0])
+
     operation = BINARY_OPERATORS.get(name)
     if operation is None:
         raise EvaluationError(f"Неизвестная операция: {name}.")
+
     _require_arity(name, arguments, BINARY_ARITY)
     _require_numbers(name, arguments)
     return _run_operation(name, operation, arguments)
@@ -93,14 +93,14 @@ def _require_arity(
     arguments: list[object],
     expected: int,
 ) -> None:
-    """Check that an operation receives its required number of operands."""
+    """Check the required number of operands."""
     if len(arguments) != expected:
         message = f"Операция {name} ожидает аргументов: {expected}."
         raise EvaluationError(message)
 
 
 def _require_numbers(name: str, arguments: list[object]) -> None:
-    """Reject non-numeric operands supplied to arithmetic operations."""
+    """Reject non-numeric arithmetic operands."""
     valid = all(isinstance(item, (int, float)) for item in arguments)
     if not valid:
         raise EvaluationError(f"Операция {name} принимает только числа.")
@@ -111,7 +111,7 @@ def _run_operation(
     operation: Callable[[object, object], object],
     arguments: list[object],
 ) -> object:
-    """Execute arithmetic and convert runtime failures to clear errors."""
+    """Execute arithmetic and convert failures into clear errors."""
     try:
         result = operation(arguments[0], arguments[1])
     except ZeroDivisionError as error:
@@ -119,6 +119,7 @@ def _run_operation(
     except (OverflowError, TypeError, ValueError) as error:
         message = f"Не удалось вычислить операцию {name}: {error}"
         raise EvaluationError(message) from error
+
     if isinstance(result, complex):
         raise EvaluationError("Комплексный результат не поддерживается.")
     return result
