@@ -1,0 +1,1 @@
+"""Package for the educational configuration translator, variant 13."""
